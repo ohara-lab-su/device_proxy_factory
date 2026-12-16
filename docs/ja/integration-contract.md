@@ -1,39 +1,61 @@
-# デバイスパッケージ実装契約（再現用仕様）
+# 機器パッケージを共通 DeviceProxy に対応させる
 
-この文書は、今後 AI アシスタントや開発者が **同じ設計原則でデバイスパッケージを実装するための契約** です。現時点の実装範囲と未完了事項を混同しないでください。
+機器パッケージが `grpc_frame` または `ese774_frame` に登録済みなら、
+その登録を共通の `DeviceProxy` から利用できます。アプリケーションは機器の
+登録モジュールを import し、登録名と機器別の設定を渡します。
 
-## 必ず維持する原則
+## 機器パッケージで登録する
 
-1. **単一の共通 `DeviceProxy` はファクトリ**。通信抽象化層ではない。デバイスクラス名から登録済み callable を検索し、引数をそのまま渡して結果を返す。
-2. **デバイスクラス名は一意**。同名登録は拒否。`(device_class, transport)` の複合キーは採用しない。
-3. **各デバイスパッケージが専用クライアントを提供**。HTTP なら `AsyncCobottaClient` / `SyncCobottaClient` のような実在クラスを使用。架空の `CobottaClient` を導入しない。
-4. **ファクトリに同期・非同期の選択を任せる**。HTTP/gRPC の既存ペアには `make_async_sync_factory` を使える。Tango に同じ同期・非同期選択を強制しない。
-5. **デバイス固有引数を変更しない**。`config`、`api_spec`、接続先などはデバイスパッケージの仕様。共通ファクトリが解釈・補完しない。
-6. **自動探索しない**。`entry_points`、インストール済みモジュール列挙、DB、ネットワーク探索を追加しない。利用者は必要なパッケージを把握し、明示的に import / 初期化する。
-7. **既存利用形態を壊さない**。単独デバイスでは専用クライアントの直接生成、パッケージ固有 `DeviceProxy`、共通 `DeviceProxy` のいずれも許容。
-8. **フレームワークを相互依存させない**。共通パッケージは HTTP/gRPC/Tango を import しない。通信と動的ディスパッチは各フレームワークが担当。
-9. **`.pyi` とドキュメントを無視しない**。既存の専用クライアント `.pyi` を参照する共通スタブ生成器はあるが、実デバイスへの適用と型チェッカー検証は未実施。
+次は WI-5000 の `wi5000.server_grpc` にある登録処理の抜粋です。
+この処理はモジュールを読み込むときに一度実行されます。
 
-## 実装手順
+```python
+from grpc_frame.device_proxy import register_device_proxy
+from .client import WI5000GrpcClient
 
-1. 既存のデバイスクラス・専用クライアントクラス・コンストラクタを**実際のソースから確認**する。
-2. デバイスパッケージ内に、専用クライアントを生成する callable を定義する。既存の同期・非同期ペアなら `make_async_sync_factory` を利用してよい。
-3. パッケージの明示的な import または初期化処理で `register_device_proxy("一意なクラス名", creator)` を呼ぶ。
-4. 同一プロセスから異なる二つ以上のデバイスクラスを `DeviceProxy` で生成するテストを追加する。
-5. 単独利用（直接生成・パッケージ固有プロキシ）が壊れていないことを確認する。
-6. 通信実機テストと `.pyi` 生成テストを別途実施し、未実施ならその旨を記録する。
-7. README と Pages の日本語・英語版を同時更新する。
+register_device_proxy(
+    "WI5000Ctrl",
+    sync_client_cls=WI5000GrpcClient,
+    default_async_mode=False,
+    aliases=["wi5000"],
+)
+```
 
-## 禁止する典型的な設計逸脱
+`WI5000Ctrl` と `wi5000` は同じ同期クライアントを選びます。
+COBOTTA の `cobotta2.server_fastapi` は同期版と非同期版を ese774 に登録し、
+既定では非同期版を選びます。同期版を使うときは `async_mode=False` を指定します。
+共通 Factory は生成を登録元に委譲するため、各フレームのログ購読設定も適用されます。
 
-- `register_backend` のような通信方式レジストリを増やすこと。
-- 同じデバイスクラス名を HTTP/gRPC/Tango ごとに重複登録すること。
-- 共通 `DeviceProxy` に `async_mode` や `config` の意味を固定すること。
-- `pip install` しただけでデバイスクラス名を自動解決できると説明すること。
-- 既存の `AsyncCobottaClient` / `SyncCobottaClient` を存在しない単一クラスに置き換えること。
+対応するフレーム登録がない場合は、機器パッケージの初期化時に共通側の
+`register_device_proxy(name, creator)` に生成関数またはクライアントクラスを渡します。
+同期版と非同期版を選択する生成関数には `make_async_sync_factory` が使えます。
 
-## 実装済み API
+## アプリケーションから登録を確認する
 
-`register_device_proxy(device_class, creator)`、`DeviceProxy(device_class, *args, **kwargs)`、`create_device_proxy(device_class)`、`get_device_proxy_entry(device_class)`、`list_device_proxies()`、`unregister_device_proxy(device_class)`、`make_async_sync_factory(...)`。
+```python
+import cobotta2.server_fastapi
+import wi5000.server_grpc
+from device_proxy_factory import list_device_proxies
 
-この仕様は **共通ファクトリの現行試作に対する契約** です。既存デバイスパッケージ側の移行と実デバイス型スタブの検証は未実施です。
+names = list_device_proxies()
+```
+
+両機器だけを登録した場合、結果は
+`['CobottaCtrl', 'WI5000Ctrl', 'cobotta', 'wi5000']` です。
+一覧の取得ではクライアントを生成しません。名前が見つからないときは、
+同じプロセスで登録モジュールを読み込んだか確認してください。
+複数の登録元で名前が重なると、別名でも `ValueError` になります。
+
+既存の YAML を機器別の `Config` で読み、`config=` に渡す例は
+[WI-5000 と COBOTTA の利用手順](howto.md)を参照してください。
+
+## 依存関係と型補完
+
+機器側の `pyproject.toml` で、通信フレームと同じ依存区分に
+`device-proxy-factory>=0.0.1,!=0.2.0` を追加します。遠隔利用がオプションの場合は、
+その追加依存に含めると直結利用の依存関係を維持できます。
+
+動的に結合されるメソッドの型宣言は、機器パッケージの生成スクリプトから
+フレームワークの `make_pyi` 系モジュールを呼び出して生成し、専用クライアントと
+一緒に配布します。共通の `core.pyi` は登録名とモードに応じて専用クライアント型を
+参照します。登録内容を変えた場合は[型補完の更新手順](howto.md)を参照してください。
