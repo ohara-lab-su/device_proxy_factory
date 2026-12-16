@@ -6,9 +6,21 @@ The common `DeviceProxy` is a factory for instantiating clients from multiple de
 
 ## Registration and construction
 
-`register_device_proxy(device_class: str, creator: Callable)` registers into one process-local registry. Empty, whitespace-padded, and duplicate names are rejected. Uniqueness is enforced **within this process**, not by scanning other processes or installed packages.
+Import the device registration module. The common factory queries the public
+APIs of `grpc_frame.device_proxy` and `ese774_frame.clients.device_proxy` in
+`sys.modules`. For a frame entry, `get_device_proxy_entry(name)` returns the
+requested key and that frame's `create_device_proxy(name)` callable without
+copying the registration.
 
-`DeviceProxy(device_class, *args, **kwargs)` returns `creator(*args, **kwargs)` without interpreting `async_mode`, `config`, or transport. Unknown names raise `KeyError`. `get_device_proxy_entry` returns an entry, `list_device_proxies` returns sorted names, and `unregister_device_proxy` removes an entry (unknown names raise `KeyError`). `create_device_proxy` binds a device-class name and returns a callable; it does not provide static return typing.
+`DeviceProxy(name, *args, **kwargs)` forwards arguments unchanged. The common
+`create_device_proxy(name)` binds the name and resolves it on each call.
+Unknown names raise `KeyError`. Ambiguous names raise `ValueError` on lookup
+and when listing all sorted names and aliases with `list_device_proxies()`.
+
+`register_device_proxy(name, creator)` rejects empty, padded or taken names,
+including frame aliases. Common `unregister_device_proxy(name)` removes only
+direct registrations and raises `KeyError` otherwise. Remove frame entries
+through the originating frame.
 
 ## Optional async/sync helper
 
@@ -16,4 +28,6 @@ The common `DeviceProxy` is a factory for instantiating clients from multiple de
 
 ## Compatibility
 
-Python >=3.7, no runtime third-party dependencies. Existing transport frameworks retain responsibility for communication and client behavior. Their existing registries are not automatically merged.
+The common package requires Python 3.7+ and `typing_extensions`. It imports
+no transport frameworks. Check each device package for its own dependencies
+and supported Python versions.

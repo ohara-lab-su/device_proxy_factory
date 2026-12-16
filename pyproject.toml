@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "device-proxy-factory"
-version = "0.2.0"
+version = "0.0.1"
 description = "Transport-independent device client factory registry"
 readme = "README.md"
 requires-python = ">=3.7"
@@ -19,6 +19,7 @@ where = ["src"]
 device_proxy_factory = ["*.pyi", "py.typed"]
 
 [project.urls]
+Changelog = "https://github.com/ohara-lab-su/device_proxy_factory/blob/main/CHANGELOG.md"
 Homepage = "https://ohara-lab-su.github.io/device_proxy_factory/"
 Documentation = "https://ohara-lab-su.github.io/device_proxy_factory/"
 Repository = "https://github.com/ohara-lab-su/device_proxy_factory"

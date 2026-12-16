@@ -11,13 +11,13 @@
 (`ese774_frame`)、gRPC (`grpc_frame`)、Tango (`tango_frame`) の **通信を抽象化しません**。それぞれのデバイスパッケージが提供するクライアントを、単一の
 `DeviceProxy` から生成することが目的です。
 
-**状態:** 0.2.0 試作実装。既存フレームワークのコードは変更していません。配布名は仮称です。実機接続テストは未実施です。
-
 ## インストール
 
-リポジトリのルートで `python -m pip install .` を実行してください。開発時は `python -m pip install -e .` を使用できます。Python
-3.7 以降が必要です。共通パッケージ自体は HTTP/gRPC/Tango を依存関係に持ちません。必要な通信フレームワークとデバイスパッケージは、用途に応じて別途インストールしてください。
-`pip install` だけでデバイスを自動発見・登録することはありません。
+```bash
+pip install device-proxy-factory
+```
+
+[導入と使用例](https://ohara-lab-su.github.io/device_proxy_factory/ja/howto.html) · [変更履歴](CHANGELOG.ja.md)
 
 ## 基本仕様
 
@@ -28,97 +28,77 @@
 - `make_async_sync_factory` は HTTP/gRPC などの同期・非同期クライアント対を扱う **任意の補助関数**。`async_mode`
   はこの補助ファクトリが処理します。
 - デバイスの自動探索、`entry_points`、DB、通信プロトコル切替はありません。
-- 単独デバイスの場合は専用クライアントの直接生成、デバイスパッケージ内の `DeviceProxy`、共通 `DeviceProxy` のいずれも選べます。
+- 単独でも機器の登録モジュールを読み込み、共通の `DeviceProxy` から生成します。
 
-## 使い方：デバイスパッケージ側
+## WI-5000 と COBOTTA を一緒に使う
 
-デバイスパッケージの `__init__.py` 等、利用者が明示的にインポートする場所で登録します。以下のクラス名は説明用です。実在する
-COBOTTA クライアントは `AsyncCobottaClient` / `SyncCobottaClient` です。
-
-```python
-from device_proxy_factory import register_device_proxy, make_async_sync_factory
-from .clients import AsyncCobottaClient, SyncCobottaClient
-
-register_device_proxy(
-    "CobottaCtrl",
-    make_async_sync_factory(
-        async_client_cls=AsyncCobottaClient,
-        sync_client_cls=SyncCobottaClient,
-        default_async_mode=True,
-    ),
-)
-```
-
-Tango のように単一の専用クライアントクラスを生成する場合は、クラスを直接登録できます。
+機器の公開入口を import すると、WI-5000 は gRPC、COBOTTA は ese774 に登録されます。
+共通の `DeviceProxy` はその登録を直接利用します。専用クライアントの再登録は不要です。
+以下では各機器の既存 YAML を読み込んだ `wi_config`、`cobotta_config` と
+起動側で生成した `logger` を使います。
 
 ```python
-from device_proxy_factory import register_device_proxy
-from .device_client import DeviceClient
-
-register_device_proxy("TangoDevice", DeviceClient)
-```
-
-同一プロセス内で同じクラス名を二重登録すると例外になります。パッケージのインポート時登録は一例であり、初期化関数から明示登録する構成も可能です。
-
-## 使い方：利用者側
-
-```python
+import cobotta2.server_fastapi
+import wi5000.server_grpc
 from device_proxy_factory import DeviceProxy
-import cobotta_device  # 利用するパッケージが共通レジストリに登録
-import tango_device
 
-cobotta = DeviceProxy("CobottaCtrl", server_ip="127.0.0.1", async_mode=False)
-tango = DeviceProxy("TangoDevice", "tango://127.0.0.1:10000/test/tango/device#dbase=no")
+wi = DeviceProxy("WI5000Ctrl", config=wi_config, logger=logger)
+cobotta = DeviceProxy("CobottaCtrl", config=cobotta_config, logger=logger, async_mode=False)
 ```
 
-上記の `cobotta_device` / `tango_device` はパッケージ配置を説明する **仮の import 名**です。実際の import
-パスとコンストラクタ引数は各デバイスパッケージの仕様に従ってください。共通ファクトリは引数を変更しません。`async_mode`
-は登録された creator が受け付ける場合のみ利用できます。
+WI-5000 は同期が既定です。COBOTTA の既定は非同期なので、ここでは
+`async_mode=False` で同期クライアントを選びます。
+登録 API を持たない機器は従来どおり `register_device_proxy(name, creator)` で
+共通側へ直接登録できます。
+
+既存 YAML の読み込みと現在位置からのオフセット移動・測定は [実行例](examples/wi5000_cobotta.py) を参照してください。
 
 ## 公開 API
 
 `DeviceProxy`、`DeviceProxyEntry`、`register_device_proxy`、`unregister_device_proxy`、`get_device_proxy_entry`、
 `list_device_proxies`、`create_device_proxy`、`make_async_sync_factory`。
 
-## テスト
+## 利用ガイド
 
-`python -m pip install pytest` の後、`python -m pytest -q`。実機不要のユニットテストを含みます。
+- [WI-5000 と COBOTTA の利用手順](docs/ja/howto.md)
+- [機器パッケージを共通 DeviceProxy に対応させる](docs/ja/integration-contract.md)
+- [登録とクライアント生成の仕様](docs/ja/specification.md)
 
-## Pages ドキュメント
+登録名と別名は登録元をまたいで一意にしてください。競合時は `ValueError` になります。
+実行時の登録だけでは型補完は更新されません。詳細は [制約](docs/ja/limitations.md) を参照してください。
 
-`docs/ja/`（日本語）と `docs/en/`（英語）に、仕様、How-to、制約、デバイスパッケージ実装者向けの再現可能な設計契約を収録しています。
-`docs/` は Sphinx + MyST + Read the Docs theme による日英共通構成です。`bash docs/build.sh` で `/`（英語）、`/en/`、`/ja/`
-を生成します。GitHub Actions は `.github/workflows/pages.yml` を使用します。
+[Apache License 2.0](LICENSE)
 
-## 注意事項
+## 共通 DeviceProxy の型補完
 
-既存の `ese774_frame` / `grpc_frame` の `DeviceProxy`
-は、それぞれ固有のレジストリを持ちます。このパッケージをインストールしても既存レジストリは自動統合されません。既存パッケージ側で共通レジストリへの登録を明示的に追加する必要があります。専用クライアント型を参照する共通スタブ生成機能は追加済みですが、実在するデバイスパッケージへの適用・型チェッカーによる検証は未実施です。詳細は
-`docs/ja/limitations.md` を参照してください。
+共通の `core.pyi` は 15パッケージの登録名と別名の計35件に対応しています。
+`"WI5000Ctrl"` は同期の `WI5000GrpcClient`、`"CobottaCtrl"` は既定で
+`AsyncCobottaClient`、`async_mode=False` で `SyncCobottaClient` を返します。
+各クライアントの操作は機器パッケージの既存の `.pyi` から補完します。
+利用者が JSON を書いたり、呼び出すたびに型を生成したりする必要はありません。
 
-ライセンス: Apache-2.0（既存コードを流用せず新規作成した試作。正式公開前に組織の著作権・配布条件を確認してください）。
+動的に結合される操作の型は、機器パッケージ内の生成スクリプトがフレームワークの
+`make_pyi` 系モジュールを import して作成します。機器の API が変わったときは、
+その生成スクリプトを実行します。
 
-## 専用クライアントの .pyi を共通 DeviceProxy で利用する（0.2.0）
-
-**型情報の正本は各デバイスパッケージの専用クライアントクラスの `.pyi` です。** `ese774_frame` / `grpc_frame`
-で生成した専用クライアントの型情報（クライアント側の追加・オーバーライドを含む）を使い、共通 `DeviceProxy`
-はデバイス名に応じてそのクラスを戻り型として宣言します。汎用ベースクライアントの `.pyi` には置き換えません。
-
-デバイス追加時は、`examples/device-types.example.json` を参考に、実際の専用クライアントの完全修飾名を
-`examples/device-types.json` に記述し、次を実行します。 **同梱 JSON
-のクラス名は説明用であり、実在するパッケージではありません。**
+共通 Factory の配布用スタブを更新するときは、全対象の機器を import できる環境で
+次を実行します。指定した入口の初期化処理が動くため、信頼できるモジュールだけを指定します。
+生成先は毎回置き換わります。対象の登録入口をすべて含めてください。
 
 ```bash
-python -m device_proxy_factory.typing_generator \
-    examples/device-types.json src/device_proxy_factory/core.pyi
-python -m pip install -e .
+PYTHONPATH=src python -m device_proxy_factory.typing_generator \
+    src/device_proxy_factory/core.pyi \
+    --modules \
+        aandd_reader.server_fastapi cobotta2.server_fastapi \
+        dobot.server log_ctrl.server_grpc \
+        mini_pix.server_grpc pm2cd.server_fastapi \
+        smartlab_studio_ctrl.server_grpc.client ur.server \
+        wi5000.server_grpc xdm1000.server_fastapi \
+        cap_inspector.server_grpc n10w02.grpc_server \
+        powder_level_monitor.server_grpc image_server.server_grpc \
+        glyph_motion.server_fastapi aandd_reader.server_grpc \
+        cobotta2.server_grpc
 ```
 
-生成される `core.pyi` は各デバイスの専用クライアントを import して参照します。型補完の環境には該当デバイスパッケージが必要です。共通ファクトリは実行時にそれらを
-import しません。 **インストール済みの共通パッケージの `.pyi` が自動更新されるわけではありません。** デバイス追加時に対応
-JSON を更新し、共通パッケージのスタブを再生成・再インストールする手順です。型情報の登録と、実行時 `register_device_proxy()`
-による登録は別です。
-
-再設計や新規デバイスパッケージ作成時は、AI 向け規範仕様 [`AGENTS.md`](AGENTS.md) と [
-`docs/ja/agent-contract.md`](docs/ja/agent-contract.md) を必ず参照してください。ここには `DeviceClass`
-名の一意性、専用クライアント、登録方法、型情報、禁止事項、検証手順をまとめています。
+更新したスタブを共通パッケージに同梱します。PyCharm では対応版の共通パッケージと
+対象機器を参照できる環境を使用します。従来の JSON 入力も利用できます。

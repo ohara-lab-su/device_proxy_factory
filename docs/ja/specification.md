@@ -6,11 +6,21 @@
 
 ## 登録・生成
 
-`register_device_proxy(device_class: str, creator: Callable)` はプロセス内の単一レジストリに登録します。空名、前後に空白がある名前、同名登録は拒否します。クラス名の一意性は**プロセス内レジストリ**で検証します。異なるプロセスやインストール済みパッケージ全体を走査して重複を調べるものではありません。
+機器の登録モジュールを import すると、そのフレームへの登録が有効になります。
+共通側は `sys.modules` 内の `grpc_frame.device_proxy` と
+`ese774_frame.clients.device_proxy` に公開 API で照会します。
+`get_device_proxy_entry(name)` は指定名と、そのフレームの
+`create_device_proxy(name)` で得た生成処理を返します。登録情報を複製しません。
 
-`DeviceProxy(device_class, *args, **kwargs)` は、対応する `creator(*args, **kwargs)` の結果を返します。`async_mode` も `config` もコアでは解釈しません。未登録名は `KeyError`。`get_device_proxy_entry` は登録内容を返し、`list_device_proxies` はソート済みの名前を返します。`unregister_device_proxy` は該当名を削除し、未登録の場合は `KeyError`。
+`DeviceProxy(name, *args, **kwargs)` は生成処理に引数をそのまま渡します。
+共通の `create_device_proxy(name)` は名前を固定し、呼び出すたびに解決します。
+未登録名は `KeyError`、登録元が複数ある名前は `ValueError` になります。
+`list_device_proxies()` は別名を含む名前を辞書順で返し、競合があれば失敗します。
 
-`create_device_proxy(device_class)` はデバイスクラス名を固定した callable を返します。クライアントクラスの型を静的に保証する仕組みではありません。
+`register_device_proxy(name, creator)` は共通側への直接登録です。
+空名、前後に空白がある名前、フレームの別名を含む既登録名は拒否します。
+`unregister_device_proxy(name)` は直接登録のみ解除し、該当しなければ
+`KeyError` を送出します。フレームの登録はそのフレームで解除します。
 
 ## 同期・非同期補助ファクトリ
 
@@ -18,4 +28,5 @@
 
 ## 依存関係・互換性
 
-Python >=3.7。実行時の外部依存なし。HTTP/gRPC/Tango のクライアントは、それぞれのデバイスパッケージで生成・管理します。既存フレームワークのレジストリは自動的に共有されません。
+Python 3.7 以上と `typing_extensions` を使用します。共通パッケージは通信フレームを
+直接 import しません。各機器の依存パッケージと対応 Python 版は個別に確認してください。

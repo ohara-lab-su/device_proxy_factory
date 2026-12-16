@@ -1,11 +1,38 @@
-"""明示的なデバイス型対応表から共通 DeviceProxy のスタブを生成する。
-
-実行時レジストリや通信フレームワークには依存しない。
-"""
+"""指定した機器のフレーム登録または従来の JSON から共通スタブを生成する。"""
 import argparse
+import importlib
 import json
 import keyword
 from pathlib import Path
+
+
+def _registered_devices(modules):
+    """明示された入口を読み込み、クライアントを生成せず登録内容を取得する。"""
+    from device_proxy_factory.core import _loaded_frames
+
+    for module in modules:
+        importlib.import_module(module)
+
+    devices = []
+    for frame in _loaded_frames():
+        for name in frame.list_device_proxies():
+            entry = frame.get_device_proxy_entry(name)
+            device = {
+                "device_class": name,
+                "default_async_mode": entry.default_async_mode,
+            }
+            for key, cls in (
+                ("sync_client", entry.sync_client_cls),
+                ("async_client", entry.async_client_cls),
+            ):
+                if cls is not None:
+                    device[key] = f"{cls.__module__}.{cls.__name__}"
+            # 汎用クライアントだけの登録には機器固有の型を付けない。
+            if "sync_client" in device or "async_client" in device:
+                devices.append(device)
+    if not devices:
+        raise ValueError("専用クライアントの登録がありません。機器の公開入口を確認してください。")
+    return devices
 
 
 def _identifier(value):
@@ -29,7 +56,7 @@ def generate_device_proxy_pyi(devices, output):
     if not isinstance(devices, list):
         raise ValueError("devices は配列で指定してください")
     names = set()
-    imports = []
+    imports = {}
     definitions = []
     for device in devices:
         if not isinstance(device, dict):
@@ -46,9 +73,11 @@ def generate_device_proxy_pyi(devices, output):
         key = repr(name)
         if single is not None:
             module, cls = _qualified_class(single)
-            alias = "_Client_{}".format(len(imports))
-            imports.append("from {} import {} as {}".format(module, cls, alias))
-            definitions.append("@overload\ndef DeviceProxy(device_class: Literal[{}], *args: Any, **kwargs: Any) -> {}: ...".format(key, alias))
+            alias = imports.setdefault((module, cls), f"_Client_{len(imports)}")
+            definitions.append(
+                f"@overload\ndef DeviceProxy(device_class: Literal[{key}], "
+                f"*args: Any, **kwargs: Any) -> {alias}: ...",
+            )
         else:
             default = device.get("default_async_mode", True)
             if not isinstance(default, bool):
@@ -58,17 +87,25 @@ def generate_device_proxy_pyi(devices, output):
                 if qualified is None:
                     continue
                 module, cls = _qualified_class(qualified)
-                alias = "_Client_{}".format(len(imports))
-                imports.append("from {} import {} as {}".format(module, cls, alias))
+                alias = imports.setdefault((module, cls), f"_Client_{len(imports)}")
                 aliases[mode] = alias
-                definitions.append("@overload\ndef DeviceProxy(device_class: Literal[{}], *args: Any, async_mode: Literal[{}], **kwargs: Any) -> {}: ...".format(key, mode, alias))
+                definitions.append(
+                    f"@overload\ndef DeviceProxy(device_class: Literal[{key}], "
+                    f"*args: Any, async_mode: Literal[{mode}], **kwargs: Any) -> {alias}: ...",
+                )
             if default in aliases:
-                definitions.append("@overload\ndef DeviceProxy(device_class: Literal[{}], *args: Any, async_mode: None = None, **kwargs: Any) -> {}: ...".format(key, aliases[default]))
+                definitions.append(
+                    f"@overload\ndef DeviceProxy(device_class: Literal[{key}], "
+                    f"*args: Any, async_mode: None = None, **kwargs: Any) -> {aliases[default]}: ...",
+                )
     lines = [
         '"""生成ファイル。専用クライアント型は各デバイスパッケージの .pyi に従う。"""',
         "from typing import Any, Callable, List, NamedTuple, Dict",
         "from typing_extensions import Literal, overload",
-        *imports,
+        *[
+            f"from {module} import {cls} as {alias}"
+            for (module, cls), alias in imports.items()
+        ],
         "",
         "class DeviceProxyEntry(NamedTuple):",
         "    device_class: str",
@@ -80,7 +117,10 @@ def generate_device_proxy_pyi(devices, output):
         "def list_device_proxies() -> List[str]: ...",
         "",
         *definitions,
-        "@overload" if definitions else "",
+    ]
+    if definitions:
+        lines.append("@overload")
+    lines += [
         "def DeviceProxy(device_class: str, *args: Any, **kwargs: Any) -> Any: ...",
         "def create_device_proxy(device_class: str) -> Callable[..., Any]: ...",
         "",
@@ -93,11 +133,20 @@ def generate_device_proxy_pyi(devices, output):
 
 def main():
     parser = argparse.ArgumentParser(description="共通 DeviceProxy の型定義を生成")
-    parser.add_argument("manifest", help="明示的なデバイス型対応 JSON")
+    parser.add_argument("manifest", nargs="?", help="従来のデバイス型対応 JSON")
     parser.add_argument("output", help="生成先 core.pyi")
+    parser.add_argument("--modules", nargs="+", help="登録を実行する機器モジュール名")
     args = parser.parse_args()
-    data = json.loads(Path(args.manifest).read_text(encoding="utf-8"))
-    generate_device_proxy_pyi(data["devices"], args.output)
+    if args.modules:
+        if args.manifest:
+            parser.error("JSON と --modules は同時に指定できません。")
+        devices = _registered_devices(args.modules)
+    elif args.manifest:
+        data = json.loads(Path(args.manifest).read_text(encoding="utf-8"))
+        devices = data["devices"]
+    else:
+        parser.error("--modules または JSON を指定してください。")
+    generate_device_proxy_pyi(devices, args.output)
 
 
 if __name__ == "__main__":

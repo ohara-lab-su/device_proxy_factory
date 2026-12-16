@@ -6,7 +6,7 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/device_proxy_factory/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.en.html)
 
-`device-proxy-factory` is a Python package providing a shared device-class-name-to-client-factory registry. It does not abstract HTTP, gRPC, or Tango communication. The package and repository names are provisional; the links above are publication targets, not confirmed deployed pages.
+`device-proxy-factory` is a Python package providing a shared device-class-name-to-client-factory registry. It does not abstract HTTP, gRPC, or Tango communication. It reuses registrations from loaded gRPC and ese774 modules.
 
 ```{toctree}
 :maxdepth: 2

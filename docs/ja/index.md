@@ -16,6 +16,7 @@ specification
 howto
 limitations
 integration-contract
-agent-contract
 api/modules
 ```
+
+[0.0.1 · 変更履歴](https://github.com/ohara-lab-su/device_proxy_factory/blob/main/CHANGELOG.ja.md)
