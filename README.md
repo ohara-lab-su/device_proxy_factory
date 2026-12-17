@@ -26,7 +26,7 @@ pip install device-proxy-factory
 - `DeviceProxy(device_class, *args, **kwargs)` forwards arguments unchanged to `creator` and does not interpret
   `async_mode`, `config`, `api_spec`, or transport.
 - Optional `make_async_sync_factory` handles an async/sync client pair and interprets `async_mode` inside that factory.
-- No discovery, entry points, database, or protocol selector.
+- Runtime calls do not discover devices, read entry points or access a database.
 - For a single device, import its registration module and use the shared `DeviceProxy`.
 
 ## Use WI-5000 and COBOTTA together
@@ -57,6 +57,25 @@ See the [complete example](examples/wi5000_cobotta.py) for the offset move and m
 `DeviceProxy`, `DeviceProxyEntry`, `register_device_proxy`, `unregister_device_proxy`, `get_device_proxy_entry`,
 `list_device_proxies`, `create_device_proxy`, `make_async_sync_factory`.
 
+## Type completion for the common DeviceProxy
+
+Factory 0.0.2 introduces per-device type completion. Install a device package
+that includes `install-pyi.py`. For completion, run its module once per package
+with the Python interpreter your IDE uses. For CapInspector, run this command.
+
+```bash
+python -m cap_inspector.install-pyi
+```
+
+The command updates synchronous and asynchronous return types from the device
+registration. It preserves existing declarations without importing other
+devices. It selects the destination for `device_proxy_factory-stubs`
+automatically. Method signatures come from the device package.
+
+pip does not run the command automatically. Repeat it when registrations change.
+Applications still import the registration module at runtime. They do not
+need to regenerate stubs at startup.
+
 ## Guides
 
 - [Use WI-5000 and COBOTTA together](docs/en/howto.md)
@@ -67,35 +86,3 @@ Keep names and aliases unique across registries. Conflicts raise `ValueError`.
 Runtime registration does not update type hints. See [limitations](docs/en/limitations.md).
 
 [Apache License 2.0](LICENSE)
-
-## Type completion for the common DeviceProxy
-
-The shared stub covers 35 names and aliases across 15 packages. For WI-5000 and COBOTTA the default
-types are `WI5000GrpcClient` and `AsyncCobottaClient` respectively.
-For COBOTTA, `async_mode=False` selects `SyncCobottaClient`. Method completion
-uses the existing device stubs. No JSON file is needed.
-
-When dynamically bound operations change, run the device package's generation
-script. It imports the framework's `make_pyi` modules to generate the device stubs.
-
-After a registration change, run the following command in an environment
-where all target device packages are importable. Supply every target because
-the output is replaced. Use trusted modules only, as import runs their code.
-
-```bash
-PYTHONPATH=src python -m device_proxy_factory.typing_generator \
-    src/device_proxy_factory/core.pyi \
-    --modules \
-        aandd_reader.server_fastapi cobotta2.server_fastapi \
-        dobot.server log_ctrl.server_grpc \
-        mini_pix.server_grpc pm2cd.server_fastapi \
-        smartlab_studio_ctrl.server_grpc.client ur.server \
-        wi5000.server_grpc xdm1000.server_fastapi \
-        cap_inspector.server_grpc n10w02.grpc_server \
-        powder_level_monitor.server_grpc image_server.server_grpc \
-        glyph_motion.server_fastapi aandd_reader.server_grpc \
-        cobotta2.server_grpc
-```
-
-Ship the regenerated stub with the common package. The PyCharm environment
-needs that version and the relevant device packages. Legacy JSON input remains available.

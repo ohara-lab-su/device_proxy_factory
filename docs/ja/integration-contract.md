@@ -1,5 +1,11 @@
 # 機器パッケージを共通 DeviceProxy に対応させる
 
+[![en](https://img.shields.io/badge/lang-en-red.svg)](https://ohara-lab-su.github.io/device_proxy_factory/en/integration-contract.html) [![ja](https://img.shields.io/badge/lang-ja-yellow.svg)](https://ohara-lab-su.github.io/device_proxy_factory/ja/integration-contract.html)
+
+[![GitHub](https://img.shields.io/badge/GitHub-ohara--lab--su%2Fdevice__proxy__factory-181717?logo=github)](https://github.com/ohara-lab-su/device_proxy_factory/)
+[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/device_proxy_factory/ja/)
+[![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.html)
+
 機器パッケージが `grpc_frame` または `ese774_frame` に登録済みなら、
 その登録を共通の `DeviceProxy` から利用できます。アプリケーションは機器の
 登録モジュールを import し、登録名と機器別の設定を渡します。
@@ -52,10 +58,37 @@ names = list_device_proxies()
 ## 依存関係と型補完
 
 機器側の `pyproject.toml` で、通信フレームと同じ依存区分に
-`device-proxy-factory>=0.0.1,!=0.2.0` を追加します。遠隔利用がオプションの場合は、
+`device-proxy-factory>=0.0.2` を追加します。遠隔利用がオプションの場合は、
 その追加依存に含めると直結利用の依存関係を維持できます。
+型更新に必要な `update_device_stub` は 0.0.2 で追加されました。
 
 動的に結合されるメソッドの型宣言は、機器パッケージの生成スクリプトから
 フレームワークの `make_pyi` 系モジュールを呼び出して生成し、専用クライアントと
-一緒に配布します。共通の `core.pyi` は登録名とモードに応じて専用クライアント型を
+一緒に配布します。実行環境に生成した `device_proxy_factory-stubs/core.pyi` は登録名とモードに応じて専用クライアント型を
 参照します。登録内容を変えた場合は[型補完の更新手順](howto.md)を参照してください。
+
+## 機器側の型更新モジュール
+
+各機器パッケージの直下に `install-pyi.py` を同梱します。
+CapInspector の例では
+`cap_inspector.server_grpc` を読み込んで gRPC の登録を取得します。
+この処理で機器への接続やサーバーの起動は行いません。
+
+```python
+import cap_inspector.server_grpc
+from grpc_frame import get_device_proxy_entry
+
+if __name__ == "__main__":
+    from device_proxy_factory.make_pyi import update_device_stub
+
+    name = "CapInspector"
+    update_device_stub(name, get_device_proxy_entry(name))
+```
+
+別名がある機器は、その別名の登録も同じ関数に渡します。利用者による登録名や
+ファイルパスの指定は不要です。
+
+ここで使う `get_device_proxy_entry` は通信フレームの関数です。共通 Factory の
+同名関数は登録名と生成関数だけを返すため、型生成に必要なクライアントクラスを取得できません。
+配布前に wheel にモジュールが含まれることと、導入後にソースツリーの外から
+`python -m cap_inspector.install-pyi` を実行できることを確認します。

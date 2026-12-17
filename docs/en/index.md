@@ -8,6 +8,8 @@
 
 A shared factory for constructing device-specific clients by unique device-class name. Communication stays within each device package.
 
+Starting with 0.0.2, [update type completion](howto.md) for each device package you use.
+
 ```{toctree}
 :maxdepth: 2
 :caption: Contents
@@ -19,4 +21,4 @@ integration-contract
 api/modules
 ```
 
-[0.0.1 · Changelog](https://github.com/ohara-lab-su/device_proxy_factory/blob/main/CHANGELOG.md)
+[0.0.2 · Changelog](https://github.com/ohara-lab-su/device_proxy_factory/blob/main/CHANGELOG.md)

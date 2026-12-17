@@ -7,7 +7,25 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/device_proxy_factory/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.en.html)
 
-## 0.0.1 (unreleased)
+## 0.0.2
+
+### Update type completion per device package
+
+- The bundled `core.pyi` no longer imports the device types shipped in 0.0.1.
+  Completion now follows the registrations of the packages you use.
+- Device packages can call `device_proxy_factory.make_pyi.update_device_stub`
+  to update the synchronous, asynchronous and default return types for one
+  name while preserving other entries. The existing JSON and `--modules`
+  inputs to `typing_generator` remain available.
+
+### Migrating from 0.0.1
+
+To retain device-specific completion, install compatible device packages and
+run each package's type update once with the Python interpreter your IDE uses.
+For CapInspector, run `python -m cap_inspector.install-pyi`. Runtime registration,
+argument forwarding and client selection are unchanged.
+
+## 0.0.1
 
 - Import the device module once to use its gRPC or ese774 names and aliases
   through the shared `DeviceProxy`. The original factory receives `config`,
@@ -28,13 +46,9 @@
 ### Migration
 
 Import the device registration module and use `from device_proxy_factory import DeviceProxy`.
-If the previous tag was installed as `0.2.0`, select `0.0.1` explicitly because
-an ordinary upgrade will not select a lower version. Remove duplicate direct
-registrations when using names already registered by a framework.
+Remove duplicate direct registrations when using names already registered by a framework.
 
-## v0.0.0 (baseline)
-
-The tagged `pyproject.toml` declared `0.2.0`. Versioning now follows the tag sequence.
+## 0.0.0
 
 The shared registry resolves directly registered creators by name.
 A JSON mapping supplies the types for the shared stub.

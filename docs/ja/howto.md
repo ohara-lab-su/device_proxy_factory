@@ -1,5 +1,11 @@
 # How-to
 
+[![en](https://img.shields.io/badge/lang-en-red.svg)](https://ohara-lab-su.github.io/device_proxy_factory/en/howto.html) [![ja](https://img.shields.io/badge/lang-ja-yellow.svg)](https://ohara-lab-su.github.io/device_proxy_factory/ja/howto.html)
+
+[![GitHub](https://img.shields.io/badge/GitHub-ohara--lab--su%2Fdevice__proxy__factory-181717?logo=github)](https://github.com/ohara-lab-su/device_proxy_factory/)
+[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/device_proxy_factory/ja/)
+[![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.html)
+
 ## ソースからのインストール
 
 リポジトリのルートで次を実行します。利用する機器パッケージと通信フレームは別途必要です。
@@ -7,6 +13,44 @@
 ```bash
 python -m pip install .
 ```
+
+## 共通 DeviceProxy の型補完
+
+Factory 0.0.2 で、機器ごとの型補完を導入しました。補完を使う場合は、
+`install-pyi.py` を含む機器パッケージを導入し、IDE と同じ Python で
+パッケージごとに一度実行します。CapInspector の場合は次の一行です。
+
+```bash
+python -m cap_inspector.install-pyi
+```
+
+対象機器の登録から同期・非同期の戻り型を更新します。他機器は読み込まず、
+既存の型情報は保持します。出力先の `device_proxy_factory-stubs` は自動で決まります。
+各操作の引数と戻り値は機器側の型宣言を参照します。
+
+pip による導入時には実行されません。登録内容を変更したときは同じコマンドを実行します。アプリケーションでは
+従来どおり機器の登録モジュールを import します。起動のたびに型を生成する必要はありません。
+
+### 更新結果の確認
+
+0.0.1 の配布スタブにあった機器別の宣言は、0.0.2 では更新を実行した環境の
+`device_proxy_factory-stubs/core.pyi` に入ります。次の式に対する IDE の補完を
+確認します。式を実行するとクライアントを生成するため、補完の確認だけなら実行は不要です。
+
+```python
+import cap_inspector.server_grpc
+from device_proxy_factory import DeviceProxy
+
+camera = DeviceProxy("CapInspector")  # AsyncCapInspectorClient
+```
+
+`async_mode=True` でも同じ型です。`async_mode=False` を指定すると
+`SyncCapInspectorClient` になります。これらの既定値は機器の登録で決まります。
+
+`cap_inspector.install-pyi` が見つからない場合は、選択した Python が読み込む
+機器パッケージにこのモジュールが含まれるか確認します。
+`update_device_stub` が見つからない場合は Factory の版と読込元を確認します。
+この関数は Factory 0.0.2 から利用できます。
 
 ## WI-5000 と COBOTTA を一緒に使う
 
@@ -70,37 +114,3 @@ WI-5000 は同期が既定です。COBOTTA の既定は非同期なので、こ�
 ## 単独デバイス
 
 1台の場合も対象機器の登録モジュールだけを読み込み、共通の `DeviceProxy` を使います。
-
-## 共通 DeviceProxy の型補完
-
-共通の `core.pyi` は 15パッケージの登録名と別名の計35件に対応しています。
-`"WI5000Ctrl"` は同期の `WI5000GrpcClient`、`"CobottaCtrl"` は既定で
-`AsyncCobottaClient`、`async_mode=False` で `SyncCobottaClient` を返します。
-各クライアントの操作は機器パッケージの既存の `.pyi` から補完します。
-利用者が JSON を書いたり、呼び出すたびに型を生成したりする必要はありません。
-
-動的に結合される操作の型は、機器パッケージ内の生成スクリプトがフレームワークの
-`make_pyi` 系モジュールを import して作成します。機器の API が変わったときは、
-その生成スクリプトを実行します。
-
-共通 Factory の配布用スタブを更新するときは、全対象の機器を import できる環境で
-次を実行します。指定した入口の初期化処理が動くため、信頼できるモジュールだけを指定します。
-生成先は毎回置き換わります。対象の登録入口をすべて含めてください。
-
-```bash
-PYTHONPATH=src python -m device_proxy_factory.typing_generator \
-    src/device_proxy_factory/core.pyi \
-    --modules \
-        aandd_reader.server_fastapi cobotta2.server_fastapi \
-        dobot.server log_ctrl.server_grpc \
-        mini_pix.server_grpc pm2cd.server_fastapi \
-        smartlab_studio_ctrl.server_grpc.client ur.server \
-        wi5000.server_grpc xdm1000.server_fastapi \
-        cap_inspector.server_grpc n10w02.grpc_server \
-        powder_level_monitor.server_grpc image_server.server_grpc \
-        glyph_motion.server_fastapi aandd_reader.server_grpc \
-        cobotta2.server_grpc
-```
-
-更新したスタブを共通パッケージに同梱します。PyCharm では対応版の共通パッケージと
-対象機器を参照できる環境を使用します。従来の JSON 入力も利用できます。
