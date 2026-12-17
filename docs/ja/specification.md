@@ -1,5 +1,11 @@
 # 仕様
 
+[![en](https://img.shields.io/badge/lang-en-red.svg)](https://ohara-lab-su.github.io/device_proxy_factory/en/specification.html) [![ja](https://img.shields.io/badge/lang-ja-yellow.svg)](https://ohara-lab-su.github.io/device_proxy_factory/ja/specification.html)
+
+[![GitHub](https://img.shields.io/badge/GitHub-ohara--lab--su%2Fdevice__proxy__factory-181717?logo=github)](https://github.com/ohara-lab-su/device_proxy_factory/)
+[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/device_proxy_factory/ja/)
+[![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.html)
+
 ## 目的と非目的
 
 共通 `DeviceProxy` は、異なる通信フレームワークで実装された複数のデバイスクラスを、単一のクライアントプログラムで生成するためのファクトリです。通信の抽象化、デバイス探索、データベース、接続管理、動的メソッド生成は担当しません。既存のデバイス固有クライアントを置き換えません。
@@ -30,3 +36,15 @@
 
 Python 3.7 以上と `typing_extensions` を使用します。共通パッケージは通信フレームを
 直接 import しません。各機器の依存パッケージと対応 Python 版は個別に確認してください。
+
+## 機器別の型宣言
+
+`device_proxy_factory.make_pyi.update_device_stub(name, entry)` は機器の登録名または
+別名と、通信フレームの登録情報を受け取ります。`async_client_cls`、
+`sync_client_cls`、`default_async_mode` から戻り型を決め、更新先のディレクトリを
+`Path` で返します。機器の操作は専用クライアントの型宣言を参照します。
+
+出力先は仮想環境ではその環境の purelib、通常の Python ではユーザー用
+site-packages の下の `device_proxy_factory-stubs` です。`__init__.pyi` で公開名を
+再エクスポートし、`core.pyi` に名前別の戻り型を記録します。`py.typed` は
+部分スタブを示します。配布された Factory のファイルと実行時の登録は変更しません。

@@ -1,9 +1,25 @@
 """指定した機器のフレーム登録または従来の JSON から共通スタブを生成する。"""
 import argparse
+import ast
 import importlib
 import json
 import keyword
 from pathlib import Path
+
+
+def _device_info(name, entry):
+    """通信フレームの登録を型生成用の入力に変換する。"""
+    device = {
+        "device_class": name,
+        "default_async_mode": entry.default_async_mode,
+    }
+    for key, cls in (
+        ("sync_client", entry.sync_client_cls),
+        ("async_client", entry.async_client_cls),
+    ):
+        if cls is not None:
+            device[key] = f"{cls.__module__}.{cls.__name__}"
+    return device
 
 
 def _registered_devices(modules):
@@ -17,16 +33,7 @@ def _registered_devices(modules):
     for frame in _loaded_frames():
         for name in frame.list_device_proxies():
             entry = frame.get_device_proxy_entry(name)
-            device = {
-                "device_class": name,
-                "default_async_mode": entry.default_async_mode,
-            }
-            for key, cls in (
-                ("sync_client", entry.sync_client_cls),
-                ("async_client", entry.async_client_cls),
-            ):
-                if cls is not None:
-                    device[key] = f"{cls.__module__}.{cls.__name__}"
+            device = _device_info(name, entry)
             # 汎用クライアントだけの登録には機器固有の型を付けない。
             if "sync_client" in device or "async_client" in device:
                 devices.append(device)
@@ -46,6 +53,49 @@ def _qualified_class(value):
     if not all(_identifier(part) for part in module.split(".")) or not _identifier(cls):
         raise ValueError("クライアント型のモジュール名またはクラス名が不正です: " + value)
     return module, cls
+
+
+def _literal_value(annotation):
+    value = annotation.slice
+    # Python 3.7 と 3.8 では添字が Index で包まれる。
+    if type(value).__name__ == "Index":
+        value = value.value
+    return ast.literal_eval(value)
+
+
+def _read_devices(path):
+    """生成済みの型宣言を実行せず、登録名ごとの戻り型だけを復元する。"""
+    if not path.exists():
+        return {}
+    imports = {}
+    devices = {}
+    for node in ast.parse(path.read_text(encoding="utf-8")).body:
+        if isinstance(node, ast.ImportFrom):
+            for alias in node.names:
+                if alias.asname:
+                    imports[alias.asname] = f"{node.module}.{alias.name}"
+            continue
+        if not isinstance(node, ast.FunctionDef) or node.name != "DeviceProxy":
+            continue
+        annotation = node.args.args[0].annotation
+        if isinstance(annotation, ast.Name) and annotation.id == "str":
+            continue
+        name = _literal_value(annotation)
+        client = imports[node.returns.id]
+        device = devices.setdefault(name, {"device_class": name})
+        if not node.args.kwonlyargs:
+            device["client"] = client
+            continue
+        mode = node.args.kwonlyargs[0].annotation
+        if not isinstance(mode, ast.Subscript) and ast.literal_eval(mode) is None:
+            device["default_async_mode"] = device.get("async_client") == client
+        elif _literal_value(mode):
+            device["async_client"] = client
+            device.setdefault("default_async_mode", False)
+        else:
+            device["sync_client"] = client
+            device.setdefault("default_async_mode", True)
+    return devices
 
 
 def generate_device_proxy_pyi(devices, output):

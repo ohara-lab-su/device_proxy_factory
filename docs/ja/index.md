@@ -8,6 +8,8 @@
 
 一意なデバイスクラス名から専用クライアントを生成する共通ファクトリ。HTTP・gRPC・Tango の通信処理は各デバイスパッケージが担当します。
 
+0.0.2 から、利用する機器パッケージごとに [型補完を更新](howto.md) できます。
+
 ```{toctree}
 :maxdepth: 2
 :caption: 目次
@@ -19,4 +21,4 @@ integration-contract
 api/modules
 ```
 
-[0.0.1 · 変更履歴](https://github.com/ohara-lab-su/device_proxy_factory/blob/main/CHANGELOG.ja.md)
+[0.0.2 · 変更履歴](https://github.com/ohara-lab-su/device_proxy_factory/blob/main/CHANGELOG.ja.md)

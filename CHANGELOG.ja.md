@@ -7,7 +7,24 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/device_proxy_factory/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.html)
 
-## 0.0.1（未公開）
+## 0.0.2
+
+### 機器パッケージごとに型補完を更新
+
+- 0.0.1 で配布した `core.pyi` から機器固有の型参照を外しました。使っていない機器の
+  クライアントを参照せず、導入した機器の登録内容に合わせて補完できます。
+- 機器パッケージ向けに `device_proxy_factory.make_pyi.update_device_stub` を追加しました。
+  登録名ごとに同期・非同期と引数省略時の戻り型を更新し、他の登録名の宣言を保持します。
+  従来の `typing_generator` の JSON 入力と `--modules` も引き続き使えます。
+
+### 0.0.1 からの移行
+
+従来の機器別の補完を使うには、対応する機器パッケージを導入し、IDE と同じ Python で
+パッケージごとに型を更新してください。CapInspector では
+`python -m cap_inspector.install-pyi` を実行します。
+実行時の登録、引数の転送、クライアントの選択に変更はありません。
+
+## 0.0.1
 
 - 機器の公開モジュールを import すると、共通の `DeviceProxy` から gRPC と
   ese774 の既存の登録名と別名を利用できます。機器ごとの再登録は不要です。
@@ -25,12 +42,9 @@
 ### 旧版からの移行
 
 機器の登録モジュールを読み込み、`from device_proxy_factory import DeviceProxy` を使います。
-以前のタグで配布設定が `0.2.0` だった環境では、自動更新で `0.0.1` が選ばれないため、
-版を明示してください。フレーム登録を利用する場合、共通側に同名の登録を残すと競合します。
+フレーム登録を利用する場合、共通側に同名の登録を残すと競合します。
 
-## v0.0.0（比較元）
-
-タグ内の `pyproject.toml` は `0.2.0` と記載されています。今回からタグに合わせて版を管理します。
+## 0.0.0
 
 共通レジストリに直接登録した生成関数を名前で呼び出せます。
 共通の型定義は JSON の対応表から生成します。

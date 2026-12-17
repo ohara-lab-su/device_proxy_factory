@@ -1,5 +1,11 @@
 # How-to
 
+[![en](https://img.shields.io/badge/lang-en-red.svg)](https://ohara-lab-su.github.io/device_proxy_factory/en/howto.html) [![ja](https://img.shields.io/badge/lang-ja-yellow.svg)](https://ohara-lab-su.github.io/device_proxy_factory/ja/howto.html)
+
+[![GitHub](https://img.shields.io/badge/GitHub-ohara--lab--su%2Fdevice__proxy__factory-181717?logo=github)](https://github.com/ohara-lab-su/device_proxy_factory/)
+[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/device_proxy_factory/en/)
+[![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.en.html)
+
 ## Install from source
 
 Run the following command from the repository root. Install the device packages
@@ -8,6 +14,47 @@ and transport frameworks you use separately.
 ```bash
 python -m pip install .
 ```
+
+## Type completion for the common DeviceProxy
+
+Factory 0.0.2 introduces per-device type completion. Install a device package
+that includes `install-pyi.py`. For completion, run its module once per package
+with the Python interpreter your IDE uses. For CapInspector, run this command.
+
+```bash
+python -m cap_inspector.install-pyi
+```
+
+The command updates synchronous and asynchronous return types from the device
+registration. It preserves existing declarations without importing other
+devices. It selects the destination for `device_proxy_factory-stubs`
+automatically. Method signatures come from the device package.
+
+pip does not run the command automatically. Repeat it when registrations change.
+Applications still import the registration module at runtime. They do not
+need to regenerate stubs at startup.
+
+### Check the result
+
+The device declarations previously bundled with 0.0.1 now live in
+`device_proxy_factory-stubs/core.pyi` in the environment you updated.
+Inspect the types of these expressions in your IDE. Evaluating them constructs
+clients, so you can check completion without running the code.
+
+```python
+import cap_inspector.server_grpc
+from device_proxy_factory import DeviceProxy
+
+camera = DeviceProxy("CapInspector")  # AsyncCapInspectorClient
+```
+
+Passing `async_mode=True` gives the same type. Passing `async_mode=False`
+selects `SyncCapInspectorClient`. The device registration sets the default.
+
+If Python cannot find `cap_inspector.install-pyi`, check whether the device
+package loaded by that interpreter includes the module. If it cannot import
+`update_device_stub`, check the Factory version and import location.
+The function is available starting with Factory 0.0.2.
 
 ## Use WI-5000 and COBOTTA together
 
@@ -73,35 +120,3 @@ For devices without a supported registry, use
 ## One device
 
 Import just the registration module for the device you need and use the shared `DeviceProxy`.
-
-## Type completion for the common DeviceProxy
-
-The shared stub covers 35 names and aliases across 15 packages. For WI-5000 and COBOTTA the default
-types are `WI5000GrpcClient` and `AsyncCobottaClient` respectively.
-For COBOTTA, `async_mode=False` selects `SyncCobottaClient`. Method completion
-uses the existing device stubs. No JSON file is needed.
-
-When dynamically bound operations change, run the device package's generation
-script. It imports the framework's `make_pyi` modules to generate the device stubs.
-
-After a registration change, run the following command in an environment
-where all target device packages are importable. Supply every target because
-the output is replaced. Use trusted modules only, as import runs their code.
-
-```bash
-PYTHONPATH=src python -m device_proxy_factory.typing_generator \
-    src/device_proxy_factory/core.pyi \
-    --modules \
-        aandd_reader.server_fastapi cobotta2.server_fastapi \
-        dobot.server log_ctrl.server_grpc \
-        mini_pix.server_grpc pm2cd.server_fastapi \
-        smartlab_studio_ctrl.server_grpc.client ur.server \
-        wi5000.server_grpc xdm1000.server_fastapi \
-        cap_inspector.server_grpc n10w02.grpc_server \
-        powder_level_monitor.server_grpc image_server.server_grpc \
-        glyph_motion.server_fastapi aandd_reader.server_grpc \
-        cobotta2.server_grpc
-```
-
-Ship the regenerated stub with the common package. The PyCharm environment
-needs that version and the relevant device packages. Legacy JSON input remains available.
