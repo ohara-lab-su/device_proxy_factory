@@ -1,4 +1,7 @@
 """デバイスクラス名に基づく共通クライアントファクトリ。"""
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+from .version import __version__ as __version__
+
 from .core import (
     DeviceProxy, DeviceProxyEntry, create_device_proxy,
     get_device_proxy_entry, list_device_proxies,

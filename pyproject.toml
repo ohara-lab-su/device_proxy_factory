@@ -4,13 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "device-proxy-factory"
-version = "0.0.2"
+version = "0.0.3"
 description = "Device client factory with per-device type completion for each Python environment"
 readme = "README.md"
 requires-python = ">=3.7"
 license = { text = "Apache-2.0" }
 authors = [{ name = "Ohara Lab" }]
-dependencies = ["typing_extensions>=4.0"]
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+dependencies = ["typing_extensions>=4.0", "importlib-metadata>=4.0; python_version < '3.8'"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
