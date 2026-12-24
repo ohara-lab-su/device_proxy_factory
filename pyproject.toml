@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "device-proxy-factory"
-version = "0.0.3"
+version = "0.0.4"
 description = "Device client factory with per-device type completion for each Python environment"
 readme = "README.md"
 requires-python = ">=3.7"
