@@ -86,3 +86,7 @@ Keep names and aliases unique across registries. Conflicts raise `ValueError`.
 Runtime registration does not update type hints. See [limitations](docs/en/limitations.md).
 
 [Apache License 2.0](LICENSE)
+
+## Author
+
+K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)

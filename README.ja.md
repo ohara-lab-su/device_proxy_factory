@@ -85,3 +85,7 @@ pip による導入時には実行されません。登録内容を変更した�
 実行時の登録だけでは型補完は更新されません。詳細は [制約](docs/ja/limitations.md) を参照してください。
 
 [Apache License 2.0](LICENSE)
+
+## 作者
+
+K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
