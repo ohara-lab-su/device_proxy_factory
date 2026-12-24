@@ -89,3 +89,5 @@ pip による導入時には実行されません。登録内容を変更した�
 ## 作者
 
 K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+
+K.OHARA (ohara@mat.shimane-u.ac.jp)

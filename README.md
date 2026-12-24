@@ -90,3 +90,5 @@ Runtime registration does not update type hints. See [limitations](docs/en/limit
 ## Author
 
 K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+
+K.OHARA (ohara@mat.shimane-u.ac.jp)
