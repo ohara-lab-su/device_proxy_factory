@@ -17,21 +17,12 @@ def make_async_sync_factory(
         raise TypeError("sync_client_cls must be callable")
 
     def creator(*args: Any, async_mode: Optional[bool] = None, **kwargs: Any) -> Any:
-        if async_mode is None:
-            selected = default_async_mode
-        else:
-            selected = async_mode
+        selected = default_async_mode if async_mode is None else async_mode
         if not isinstance(selected, bool):
             raise TypeError("async_mode must be bool or None")
-
-        if selected:
-            cls = async_client_cls
-            mode_name = "async"
-        else:
-            cls = sync_client_cls
-            mode_name = "sync"
+        cls = async_client_cls if selected else sync_client_cls
         if cls is None:
-            raise ValueError("{} client is not registered".format(mode_name))
+            raise ValueError("{} client is not registered".format("async" if selected else "sync"))
         return cls(*args, **kwargs)
 
     return creator
