@@ -50,13 +50,9 @@ def _qualified_class(value):
     if not isinstance(value, str) or "." not in value:
         raise ValueError("クライアント型は 'package.module.ClassName' 形式で指定してください")
     module, cls = value.rsplit(".", 1)
-    for part in module.split("."):
-        if not _identifier(part):
-            break
-    else:
-        if _identifier(cls):
-            return module, cls
-    raise ValueError("クライアント型のモジュール名またはクラス名が不正です: " + value)
+    if not all(_identifier(part) for part in module.split(".")) or not _identifier(cls):
+        raise ValueError("クライアント型のモジュール名またはクラス名が不正です: " + value)
+    return module, cls
 
 
 def _literal_value(annotation):
@@ -152,15 +148,14 @@ def generate_device_proxy_pyi(devices, output):
                     f"@overload\ndef DeviceProxy(device_class: Literal[{key}], "
                     f"*args: Any, async_mode: None = None, **kwargs: Any) -> {aliases[default]}: ...",
                 )
-    import_lines = []
-    for (module, cls), alias in imports.items():
-        import_lines.append(f"from {module} import {cls} as {alias}")
-
     lines = [
         '"""生成ファイル。専用クライアント型は各デバイスパッケージの .pyi に従う。"""',
         "from typing import Any, Callable, List, NamedTuple, Dict",
         "from typing_extensions import Literal, overload",
-        *import_lines,
+        *[
+            f"from {module} import {cls} as {alias}"
+            for (module, cls), alias in imports.items()
+        ],
         "",
         "class DeviceProxyEntry(NamedTuple):",
         "    device_class: str",

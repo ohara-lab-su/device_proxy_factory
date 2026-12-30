@@ -7,6 +7,13 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/device_proxy_factory/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.en.html)
 
+## v0.0.7 (2026-12-31)
+
+- Reverted the v0.0.6 changes to synchronous and asynchronous client
+  selection and type declaration generation. Both use the v0.0.5
+  implementation again.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.0.6 (2026-12-31)
 
 - Make the branches and loops explicit in client selection and type declaration
