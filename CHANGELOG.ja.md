@@ -7,12 +7,6 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/device_proxy_factory/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.html)
 
-## v0.0.7 (2026-12-31)
-
-- v0.0.6 の変更を取り消し、同期・非同期のクライアント選択と型宣言の生成を
-  v0.0.5 の実装に戻した。
-  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
-
 ## v0.0.6 (2026-12-31)
 
 - 同期・非同期のクライアント選択と型宣言の生成で、分岐と反復を明示した。
