@@ -9,7 +9,9 @@
 
 ## v0.0.7 (2026-12-31)
 
-- Reverted the v0.0.6 changes to synchronous and asynchronous client
+- Because numerous critical bugs were found in the changes made over the preceding
+  24 hours, this release reverts
+  the v0.0.6 changes to synchronous and asynchronous client
   selection and type declaration generation. Both use the v0.0.5
   implementation again.
   <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
