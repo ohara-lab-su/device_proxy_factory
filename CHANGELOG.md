@@ -14,6 +14,9 @@
   the v0.0.6 changes to synchronous and asynchronous client
   selection and type declaration generation. Both use the v0.0.5
   implementation again.
+  The only differences between `main` just before the [v0.0.6](https://github.com/ohara-lab-su/device_proxy_factory/pull/15)
+  update and the [v0.0.7 rollback](https://github.com/ohara-lab-su/device_proxy_factory/pull/16) are the version
+  in `pyproject.toml` and the changelogs. The v0.0.6 tag remains in place.
   <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
 ## v0.0.6 (2026-12-31)
