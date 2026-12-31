@@ -12,6 +12,9 @@
 - 直前の24時間に行った一連の修正に致命的な不具合が多数見つかったため、
   v0.0.6 の変更を取り消し、同期・非同期のクライアント選択と型宣言の生成を
   v0.0.5 の実装に戻した。
+  [v0.0.6 の変更](https://github.com/ohara-lab-su/device_proxy_factory/pull/15)を取り込む直前の `main` と、
+  [復元版 v0.0.7](https://github.com/ohara-lab-su/device_proxy_factory/pull/16) の差は、
+  `pyproject.toml` の版番号と変更履歴に限られる。v0.0.6 のタグも残した。
   <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
 ## v0.0.6 (2026-12-31)
